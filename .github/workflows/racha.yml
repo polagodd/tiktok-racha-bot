@@ -1,0 +1,43 @@
+name: 🔥 Racha TikTok
+
+on:
+  schedule:
+    # Hora en UTC. 15:00 UTC = 12:00 en Argentina (UTC-3).
+    # Calculadora: https://crontab.guru
+    - cron: '0 15 * * *'
+    # Ejecución de respaldo (opcional). Si la primera falla o GitHub la salta,
+    # esta la cubre. Descomenta la línea de abajo para activarla:
+    # - cron: '0 23 * * *'
+  workflow_dispatch: {} # botón "Run workflow" para probar a mano
+
+jobs:
+  enviar:
+    # Por seguridad solo se ejecuta en repositorios PRIVADOS:
+    # en uno público cualquiera podría ver tus chats en los registros.
+    if: github.event.repository.private == true
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+
+      - name: Enviar mensajes
+        env:
+          TIKTOK_SESSIONID: ${{ secrets.TIKTOK_SESSIONID }}
+          CHATS: ${{ secrets.CHATS }}
+          MESSAGE: ${{ secrets.MESSAGE }}
+        run: node streak.js
+
+      - name: Guardar capturas si falla
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: capturas-error
+          path: '*.png'
+          retention-days: 3

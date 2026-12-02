@@ -1,0 +1,403 @@
+<div align="center">
+
+# 🔥 TikTok Racha Bot
+
+**Nunca más pierdas una racha de TikTok.**
+Un bot que manda un mensaje todos los días a los chats que elijas, gratis y en la nube con GitHub Actions.
+
+![GitHub Actions](https://img.shields.io/badge/GitHub%20Actions-automático-2088FF?logo=githubactions&logoColor=white)
+![Node.js](https://img.shields.io/badge/Node.js-20-339933?logo=nodedotjs&logoColor=white)
+![Playwright](https://img.shields.io/badge/Playwright-Chromium-2EAD33?logo=playwright&logoColor=white)
+![Precio](https://img.shields.io/badge/precio-gratis-brightgreen)
+![Licencia](https://img.shields.io/badge/licencia-MIT-blue)
+
+[Cómo funciona](#-cómo-funciona) •
+[Instalación paso a paso](#-instalación-paso-a-paso) •
+[Configuración](#%EF%B8%8F-configuración) •
+[El código explicado](#-el-código-explicado) •
+[Problemas](#-solución-de-problemas) •
+[FAQ](#-preguntas-frecuentes)
+
+</div>
+
+---
+
+> [!WARNING]
+> **Léelo antes de usarlo**
+> - Automatizar tu cuenta va contra las condiciones de uso de TikTok. Podrían cerrarte la sesión, pedirte verificación o restringir la cuenta. **Úsalo bajo tu propia responsabilidad.**
+> - Tu cookie `sessionid` da **acceso completo a tu cuenta**. No la compartas con nadie, no la pegues en el código ni en chats, y guárdala solo como *secret* de GitHub.
+> - Usa siempre un **repositorio privado**. Por seguridad, el bot no se ejecuta en repositorios públicos.
+
+---
+
+## ✨ Características
+
+| | |
+|---|---|
+| 🆓 **100% gratis** | Funciona con los minutos gratis de GitHub Actions. Gasta ~30 de los 2000 minutos al mes. |
+| ☁️ **Sin PC encendido** | Se ejecuta en servidores de GitHub. Tu ordenador puede estar apagado. |
+| 🎯 **Tú eliges los chats** | Solo manda mensajes a los chats que pongas en la lista. |
+| ⏰ **A la hora que quieras** | Configurable con una línea. Incluye una ejecución de respaldo opcional. |
+| ✅ **Confirma el envío** | Comprueba que el mensaje aparece en el chat antes de darlo por enviado. |
+| 📸 **Capturas si falla** | Si algo sale mal, guarda pantallazos para ver qué pasó. |
+| 📧 **Te avisa** | GitHub te manda un email si alguna ejecución falla. |
+| 🌍 **Funciona desde EE. UU.** | Detecta solo el centro de datos de TikTok de tu cuenta. |
+
+---
+
+## 🧠 Cómo funciona
+
+```mermaid
+flowchart LR
+    A["⏰ GitHub Actions<br/>(todos los días)"] --> B["🌐 Abre Chromium<br/>con Playwright"]
+    B --> C["🍪 Pone tu cookie<br/>sessionid"]
+    C --> D{"¿TikTok acepta<br/>la sesión?"}
+    D -- "No" --> E["🔁 Prueba otro<br/>centro de datos"]
+    E --> D
+    D -- "Sí" --> F["💬 Abre tus mensajes"]
+    F --> G["🔎 Busca cada chat<br/>de tu lista"]
+    G --> H["✍️ Escribe 🔥<br/>y pulsa Enter"]
+    H --> I["✅ Comprueba que<br/>se envió"]
+```
+
+El bot no usa ninguna API secreta de TikTok. Abre la web de TikTok en un navegador real (Chromium), igual que harías tú, y escribe el mensaje en cada chat.
+
+---
+
+## 🚀 Instalación paso a paso
+
+> Tiempo estimado: **10 minutos**. No hace falta instalar nada en tu ordenador.
+
+### Paso 1 · Crea tu copia privada
+
+1. Arriba en esta página, pulsa el botón verde **`Use this template`** → **`Create a new repository`**.
+2. Ponle el nombre que quieras, por ejemplo `mi-racha`.
+3. Marca **🔒 Private**. **Es muy importante.**
+4. Pulsa **`Create repository`**.
+
+> [!IMPORTANT]
+> No uses "Fork". Los forks de un repositorio público son públicos, y cualquiera podría ver tus chats en los registros. El bot no se ejecuta en repositorios públicos.
+
+### Paso 2 · Consigue tu `sessionid`
+
+Es la cookie que dice a TikTok que eres tú.
+
+1. En el **ordenador**, abre [tiktok.com](https://www.tiktok.com) con tu sesión iniciada.
+2. Pulsa **`F12`** (o clic derecho → *Inspeccionar*).
+3. Ve a la pestaña **Application** (*Aplicación*). En Firefox se llama **Almacenamiento**. Si no la ves, búscala en el botón **`»`**.
+4. A la izquierda: **Storage → Cookies → `https://www.tiktok.com`**.
+5. En el filtro, escribe `sessionid`.
+6. Haz clic en la fila que se llama **exactamente `sessionid`**. No elijas `sessionid_ss` ni `sid_guard`.
+7. Copia el **Value**. Es un texto de unos **32 caracteres**, solo letras y números.
+
+<details>
+<summary>❓ ¿No es mejor un código para pegar en la consola?</summary>
+
+<br/>
+
+No se puede: la cookie `sessionid` es **HttpOnly** y el JavaScript de la página no puede leerla. Desconfía de cualquiera que te pase un "código para la consola" que te da el token. Es el truco típico para robar cuentas.
+
+</details>
+
+<details>
+<summary>❓ Me sale <code>msToken</code>, ¿sirve?</summary>
+
+<br/>
+
+No. `msToken` es un token temporal que no inicia sesión. Necesitas **`sessionid`**.
+
+</details>
+
+### Paso 3 · Guarda el token como secret
+
+1. En **tu** repositorio, ve a **Settings → Secrets and variables → Actions**.
+2. En la sección **Repository secrets**, pulsa **`New repository secret`**.
+3. Rellena así:
+   - **Name:** `TIKTOK_SESSIONID`
+   - **Secret:** el valor que copiaste
+4. Pulsa **`Add secret`**.
+
+> [!TIP]
+> Tiene que ir en **Repository secrets**, no en *Environments*. Si lo creas dentro de un environment, el bot no lo encuentra.
+
+### Paso 4 · Mira cómo se llaman tus chats
+
+1. Ve a la pestaña **Actions** de tu repositorio. Si te pide activar los workflows, acepta.
+2. A la izquierda, elige **📋 Listar mis chats**.
+3. Pulsa **`Run workflow`** → **`Run workflow`**.
+4. Espera unos 2 minutos, entra en la ejecución y abre el paso **Listar chats**. Verás algo así:
+
+```text
+Tus chats (copia los nombres exactos a chats.json):
+
+  1. ana_123
+  2. Juan 🐻
+  3. 𝓶𝓪𝓻𝓲𝓪
+  ...
+```
+
+Esta prueba **no envía ningún mensaje**.
+
+### Paso 5 · Elige los chats y el mensaje
+
+En tu repositorio, abre `chats.json`, pulsa el lápiz ✏️ y pon los nombres que quieras:
+
+```json
+{
+  "chats": ["ana_123", "Juan 🐻", "maria"],
+  "message": "🔥"
+}
+```
+
+Pulsa **`Commit changes`**.
+
+- Los nombres con letras especiales (`𝓶𝓪𝓻𝓲𝓪`) puedes escribirlos normales (`maria`).
+- Para **agregar** un chat, añádelo a la lista. Para **quitarlo**, bórralo.
+
+### Paso 6 · Pruébalo
+
+1. **Actions** → **🔥 Racha TikTok** → **`Run workflow`** → **`Run workflow`**.
+2. Espera unos 2 minutos.
+3. Si sale ✅, en el paso **Enviar mensajes** verás:
+
+```text
+Sesión aceptada (centro de datos useast1a).
+✅ Enviado a "ana_123"
+✅ Enviado a "Juan 🐻"
+Listo: 2/2 enviados.
+```
+
+> [!NOTE]
+> Esta prueba **sí envía el mensaje de verdad**. Recibir dos 🔥 el mismo día no afecta a la racha.
+
+### Paso 7 · ¡Listo! 🎉
+
+A partir de ahora se ejecuta **solo, todos los días**. No tienes que hacer nada más.
+
+---
+
+## ⚙️ Configuración
+
+### Cambiar la hora
+
+Edita `.github/workflows/racha.yml` y cambia la línea `cron`. **La hora está en UTC.**
+
+```yaml
+- cron: '0 15 * * *'   # minuto hora * * *
+```
+
+| Tu país | Zona | Para las 12:00 | Para las 20:00 |
+|---|---|---|---|
+| 🇦🇷 Argentina · 🇺🇾 Uruguay | UTC−3 | `0 15 * * *` | `0 23 * * *` |
+| 🇨🇱 Chile *(horario de verano)* | UTC−3 | `0 15 * * *` | `0 23 * * *` |
+| 🇨🇴 Colombia · 🇵🇪 Perú · 🇪🇨 Ecuador | UTC−5 | `0 17 * * *` | `0 1 * * *` |
+| 🇲🇽 México (centro) | UTC−6 | `0 18 * * *` | `0 2 * * *` |
+| 🇪🇸 España *(invierno)* | UTC+1 | `0 11 * * *` | `0 19 * * *` |
+
+> [!TIP]
+> GitHub puede retrasar la ejecución unos minutos, y en días de mucha carga alguna vez se la salta. **No la pongas cerca de la medianoche** y activa la **ejecución de respaldo**: descomenta la segunda línea `cron` del workflow.
+
+### Variables disponibles
+
+| Dónde | Nombre | Obligatorio | Para qué sirve |
+|---|---|:---:|---|
+| Secret | `TIKTOK_SESSIONID` | ✅ | Tu cookie de sesión. |
+| `chats.json` | `chats` | ✅ | Lista de chats a los que se envía. |
+| `chats.json` | `message` | | Texto a enviar. Por defecto `🔥`. |
+| Secret | `CHATS` | | Alternativa a `chats.json`: nombres separados por comas. Si existe, **tiene prioridad**. |
+| Secret | `MESSAGE` | | Alternativa a `message`. Si existe, **tiene prioridad**. |
+| Variable de entorno | `TIKTOK_IDC` | | Centros de datos a probar, por ejemplo `useast1a,alisg`. Normalmente no hace falta tocarlo. |
+| Variable de entorno | `HEADLESS` | | `false` para ver el navegador (solo en tu PC). |
+
+> [!TIP]
+> Si prefieres que ni siquiera se vean los nombres de tus chats en el código, deja `chats.json` con cualquier valor y usa el secret `CHATS`, por ejemplo `ana_123,Juan 🐻,maria`.
+
+---
+
+## 📂 El código explicado
+
+```text
+📦 tiktok-racha-bot
+ ┣ 📂 .github/workflows
+ ┃ ┣ 📜 racha.yml          → tarea diaria que envía los mensajes
+ ┃ ┗ 📜 listar-chats.yml   → tarea manual que muestra tus chats
+ ┣ 📜 lib.js               → abre TikTok con tu sesión y lee la lista de chats
+ ┣ 📜 streak.js            → envía el mensaje a cada chat elegido
+ ┣ 📜 list-chats.js        → imprime los nombres de tus chats
+ ┣ 📜 chats.json           → tu lista de chats y el mensaje
+ ┗ 📜 package.json         → dependencias (solo Playwright)
+```
+
+<details>
+<summary><b>📜 <code>lib.js</code>: abrir TikTok con tu sesión</b></summary>
+
+<br/>
+
+Es el corazón del bot. Exporta dos funciones:
+
+**`openTikTok({ headless })`**
+1. Lee `TIKTOK_SESSIONID` del entorno. Si falta, se detiene con un aviso.
+2. Abre Chromium con Playwright, con idioma español y un `userAgent` de Chrome en Windows.
+3. Mete tu sesión en las cookies `sessionid`, `sessionid_ss` y `sid_tt`. TikTok usa las tres con el mismo valor.
+4. **Añade la cookie `tt-target-idc`**, que le dice a TikTok en qué centro de datos está tu cuenta. Sin ella, cuando el bot entra desde los servidores de GitHub en EE. UU., TikTok responde *"session expired"*. El bot prueba en orden `useast1a`, `alisg`, `maliva` y `useast2a` hasta que uno funciona.
+5. Va a `tiktok.com/messages`. Si TikTok lo manda a `/login` con todos los centros de datos, la sesión no vale y lanza un error claro.
+6. Espera a que aparezca la lista de chats (`[data-e2e="dm-new-conversation-item"]`).
+
+**`getChatItems(page)`**
+Recorre la lista de conversaciones y saca el nombre de cada una desde `[data-e2e="dm-new-conversation-nickname"]`.
+
+</details>
+
+<details>
+<summary><b>📜 <code>streak.js</code>: enviar los mensajes</b></summary>
+
+<br/>
+
+1. **`loadConfig()`** lee `chats.json`. Si existen los secrets `CHATS` o `MESSAGE`, los usa en su lugar.
+2. Abre TikTok con `openTikTok()`.
+3. Para cada chat de la lista, **`sendToChat()`**:
+   - Busca el chat por nombre. Primero exacto y, si no, que lo contenga. Normaliza con `NFKC`, así `𝓶𝓪𝓻𝓲𝓪` y `maria` coinciden.
+   - Hace clic en el chat y espera la caja de texto (el editor `contenteditable`).
+   - Escribe el mensaje con `insertText`, que funciona con emojis, y pulsa **Enter**.
+   - **Comprueba** que el último mensaje del chat (`[data-e2e="dm-new-message-text"]`) es el que acaba de enviar.
+4. Si un chat falla, guarda `error-<chat>.png` y sigue con los demás.
+5. Al final imprime el resumen. Si algún chat falló, la ejecución sale con error y GitHub te avisa por email.
+
+</details>
+
+<details>
+<summary><b>📜 <code>list-chats.js</code>: ver tus chats</b></summary>
+
+<br/>
+
+Abre TikTok con tu sesión y muestra la lista numerada de tus chats, con el nombre exacto que tienes que poner en `chats.json`. **No envía nada.**
+
+</details>
+
+<details>
+<summary><b>📜 <code>.github/workflows/racha.yml</code>: la tarea diaria</b></summary>
+
+<br/>
+
+- **`schedule` / `cron`:** cuándo se ejecuta (en UTC).
+- **`workflow_dispatch`:** añade el botón *Run workflow* para lanzarlo a mano.
+- **`if: github.event.repository.private == true`:** solo se ejecuta en repositorios privados, para proteger tus datos.
+- **Pasos:** instala Node 20 y las dependencias, descarga Chromium, ejecuta `streak.js` con tus secrets y, si falla, sube las capturas como *artifact* durante 3 días.
+
+</details>
+
+<details>
+<summary><b>💻 Ejecutarlo en tu ordenador (opcional)</b></summary>
+
+<br/>
+
+Necesitas [Node.js](https://nodejs.org) 18 o superior. En PowerShell:
+
+```powershell
+npm install
+npx playwright install chromium
+$env:TIKTOK_SESSIONID = "TU_SESSIONID"
+$env:HEADLESS = "false"   # para ver el navegador
+npm run listar            # muestra tus chats, no envía nada
+npm run enviar            # envía el mensaje a los chats de chats.json
+```
+
+En macOS o Linux, cambia `$env:VAR = "..."` por `export VAR="..."`.
+
+</details>
+
+---
+
+## 🛠 Solución de problemas
+
+| Error | Causa | Solución |
+|---|---|---|
+| `TikTok redirigió al login` | El `sessionid` es incorrecto o caducó. | Vuelve a copiarlo (Paso 2) y actualiza el secret. Comprueba que es `sessionid` y no `msToken`. |
+| `Falta la variable de entorno TIKTOK_SESSIONID` | El secret no existe o está en un *environment*. | Créalo en **Repository secrets** con ese nombre exacto. |
+| `No encontré el chat "..."` | El nombre no coincide, o el chat es muy antiguo y no aparece en la lista. | Usa **📋 Listar mis chats** y copia el nombre exacto. |
+| `No se cargó la lista de chats` | TikTok cambió su web. | Mira las capturas en *Artifacts* y abre un *issue*. |
+| `No pude confirmar el envío` | El mensaje no apareció en el chat. | Mira la captura. Puede que el chat no admita mensajes. |
+| El workflow aparece como **skipped** | El repositorio es público. | Crea tu copia como **privada** (Paso 1). |
+| No se ejecutó a la hora | GitHub retrasó o saltó la ejecución. | Activa la ejecución de respaldo. |
+
+> [!TIP]
+> Cuando una ejecución falla, entra en ella y descarga **capturas-error** (abajo, en *Artifacts*). Son pantallazos de lo que vio el bot.
+
+---
+
+## ❓ Preguntas frecuentes
+
+<details>
+<summary><b>¿Va a funcionar los 365 días del año sin tocar nada?</b></summary>
+
+<br/>
+
+Casi. Tendrás que actualizar el `sessionid` cuando caduque, normalmente cada pocos meses. También caduca si cierras sesión, cambias la contraseña o cierras todas las sesiones. Cuando pase, GitHub te avisará por email.
+
+</details>
+
+<details>
+<summary><b>¿Es seguro?</b></summary>
+
+<br/>
+
+El token se guarda como *secret* cifrado de GitHub. No aparece en el código ni en los registros, donde GitHub lo tapa con `***`. El código es abierto: puedes leerlo entero, son unas 200 líneas. Aun así, cualquiera con acceso a tu repositorio podría usar el secret, así que no agregues colaboradores en los que no confíes.
+
+</details>
+
+<details>
+<summary><b>¿Cuánto cuesta?</b></summary>
+
+<br/>
+
+Nada. GitHub da 2000 minutos gratis al mes en repositorios privados, y cada ejecución gasta 1–2 minutos.
+
+</details>
+
+<details>
+<summary><b>¿Puedo mandar un mensaje distinto a cada chat?</b></summary>
+
+<br/>
+
+Ahora mismo todos reciben el mismo mensaje. Puedes adaptar `loadConfig()` en `streak.js` para leer un mensaje por chat.
+
+</details>
+
+<details>
+<summary><b>¿Funciona con grupos?</b></summary>
+
+<br/>
+
+Sí, si el grupo aparece en tu lista de mensajes. Usa el nombre que muestra **📋 Listar mis chats**.
+
+</details>
+
+<details>
+<summary><b>¿Me pueden banear?</b></summary>
+
+<br/>
+
+Puede pasar. Va contra las normas de TikTok. Con un mensaje al día el riesgo es bajo, pero no es cero.
+
+</details>
+
+---
+
+## 🤝 Contribuir
+
+¿TikTok cambió algo y el bot dejó de funcionar? ¿Tienes una mejora?
+
+1. Abre un **issue** explicando el problema (sin pegar tu token ni capturas con datos privados).
+2. O haz un **pull request** con el arreglo.
+
+---
+
+<div align="center">
+
+Hecho con 🔥 para que nadie pierda una racha.
+
+⭐ **Si te sirvió, dale una estrella al repositorio** ⭐
+
+<sub>Proyecto no oficial, sin relación con TikTok ni ByteDance. Licencia MIT.</sub>
+
+</div>

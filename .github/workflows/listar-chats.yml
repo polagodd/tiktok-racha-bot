@@ -1,0 +1,26 @@
+name: 📋 Listar mis chats
+
+# Muestra en el registro los nombres de tus chats para que elijas cuáles
+# poner en chats.json. No envía ningún mensaje.
+on:
+  workflow_dispatch: {}
+
+jobs:
+  listar:
+    if: github.event.repository.private == true
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+
+      - name: Listar chats
+        env:
+          TIKTOK_SESSIONID: ${{ secrets.TIKTOK_SESSIONID }}
+        run: node list-chats.js

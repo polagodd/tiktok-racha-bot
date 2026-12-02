@@ -1,0 +1,14 @@
+{
+  "name": "tiktok-racha-bot",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Mantiene tus rachas de TikTok enviando un mensaje diario a los chats que elijas, gratis con GitHub Actions",
+  "license": "MIT",
+  "scripts": {
+    "listar": "node list-chats.js",
+    "enviar": "node streak.js"
+  },
+  "dependencies": {
+    "playwright": "^1.49.0"
+  }
+}
