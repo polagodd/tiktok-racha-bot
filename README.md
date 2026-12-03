@@ -37,7 +37,7 @@ Un bot que manda un mensaje todos los días a los chats que elijas, gratis y en 
 | 🆓 **100% gratis** | Funciona con los minutos gratis de GitHub Actions. Gasta ~30 de los 2000 minutos al mes. |
 | ☁️ **Sin PC encendido** | Se ejecuta en servidores de GitHub. Tu ordenador puede estar apagado. |
 | 🎯 **Tú eliges los chats** | Solo manda mensajes a los chats que pongas en la lista. |
-| ⏰ **A la hora que quieras** | Configurable con una línea. Incluye una ejecución de respaldo opcional. |
+| ⏰ **4 intentos al día** | Si GitHub se salta una ejecución, la siguiente la cubre. Solo envía **una vez por día**. |
 | ✅ **Confirma el envío** | Comprueba que el mensaje aparece en el chat antes de darlo por enviado. |
 | 📸 **Capturas si falla** | Si algo sale mal, guarda pantallazos para ver qué pasó. |
 | 📧 **Te avisa** | GitHub te manda un email si alguna ejecución falla. |
@@ -168,34 +168,56 @@ Listo: 2/2 enviados.
 ```
 
 > [!NOTE]
-> Esta prueba **sí envía el mensaje de verdad**. Recibir dos 🔥 el mismo día no afecta a la racha.
+> Esta prueba **sí envía el mensaje de verdad**, y cuenta como el envío de hoy: los intentos automáticos de hoy ya no mandarán nada más.
 
 ### Paso 7 · ¡Listo! 🎉
 
 A partir de ahora se ejecuta **solo, todos los días**. No tienes que hacer nada más.
 
+> [!TIP]
+> Si no vives en Argentina, ajusta la zona horaria y los horarios: mira [Cambiar los horarios](#cambiar-los-horarios).
+
 ---
 
 ## ⚙️ Configuración
 
-### Cambiar la hora
+### Cambiar los horarios
 
-Edita `.github/workflows/racha.yml` y cambia la línea `cron`. **La hora está en UTC.**
+El bot intenta enviar **4 veces al día**. El primer intento que funciona manda el mensaje, y los siguientes ven que hoy ya se envió y terminan sin hacer nada. Así, aunque GitHub se salte alguna ejecución, tus amigos reciben **un solo mensaje al día**.
+
+¿Por qué 4 intentos? GitHub avisa de que las tareas programadas pueden retrasarse o **saltarse** cuando sus servidores están saturados, sobre todo a la hora en punto. Con un solo horario, un día cualquiera podrías perder la racha.
+
+Para cambiarlo, edita `.github/workflows/racha.yml`:
+
+**1. Tu zona horaria**, que define qué es "hoy":
 
 ```yaml
-- cron: '0 15 * * *'   # minuto hora * * *
+env:
+  ZONA_HORARIA: America/Argentina/Buenos_Aires
 ```
 
-| Tu país | Zona | Para las 12:00 | Para las 20:00 |
+Por ejemplo: `America/Bogota`, `America/Mexico_City`, `America/Santiago`, `America/Lima`, `Europe/Madrid`. Aquí tienes [la lista completa](https://en.wikipedia.org/wiki/List_of_tz_database_time_zones).
+
+**2. Los horarios**, en las líneas `cron`. **La hora está en UTC.**
+
+```yaml
+- cron: '17 15 * * *'   # minuto hora * * *
+```
+
+Para pasar tu hora local a UTC, **resta** tu diferencia horaria. Por ejemplo, Argentina es UTC−3, así que las 12:17 de Argentina son las 15:17 UTC.
+
+| Tu país | Zona | 1er intento ≈ 12:17 | Último ≈ 22:11 |
 |---|---|---|---|
-| 🇦🇷 Argentina · 🇺🇾 Uruguay | UTC−3 | `0 15 * * *` | `0 23 * * *` |
-| 🇨🇱 Chile *(horario de verano)* | UTC−3 | `0 15 * * *` | `0 23 * * *` |
-| 🇨🇴 Colombia · 🇵🇪 Perú · 🇪🇨 Ecuador | UTC−5 | `0 17 * * *` | `0 1 * * *` |
-| 🇲🇽 México (centro) | UTC−6 | `0 18 * * *` | `0 2 * * *` |
-| 🇪🇸 España *(invierno)* | UTC+1 | `0 11 * * *` | `0 19 * * *` |
+| 🇦🇷 Argentina · 🇺🇾 Uruguay | UTC−3 | `17 15 * * *` | `11 1 * * *` |
+| 🇨🇱 Chile *(horario de verano)* | UTC−3 | `17 15 * * *` | `11 1 * * *` |
+| 🇨🇴 Colombia · 🇵🇪 Perú · 🇪🇨 Ecuador | UTC−5 | `17 17 * * *` | `11 3 * * *` |
+| 🇲🇽 México (centro) | UTC−6 | `17 18 * * *` | `11 4 * * *` |
+| 🇪🇸 España *(invierno)* | UTC+1 | `17 11 * * *` | `11 21 * * *` |
 
 > [!TIP]
-> GitHub puede retrasar la ejecución unos minutos, y en días de mucha carga alguna vez se la salta. **No la pongas cerca de la medianoche** y activa la **ejecución de respaldo**: descomenta la segunda línea `cron` del workflow.
+> - Usa minutos "raros" (17, 43, 29…), no `0`: a la hora en punto GitHub está más saturado.
+> - Deja el último intento **al menos 1–2 horas antes de la medianoche**, porque GitHub puede retrasarlo.
+> - El botón **Run workflow** siempre envía, aunque ya se haya enviado hoy.
 
 ### Variables disponibles
 
@@ -206,6 +228,7 @@ Edita `.github/workflows/racha.yml` y cambia la línea `cron`. **La hora está e
 | `chats.json` | `message` | | Texto a enviar. Por defecto `🔥`. |
 | Secret | `CHATS` | | Alternativa a `chats.json`: nombres separados por comas. Si existe, **tiene prioridad**. |
 | Secret | `MESSAGE` | | Alternativa a `message`. Si existe, **tiene prioridad**. |
+| Workflow (`env`) | `ZONA_HORARIA` | | Tu zona horaria, para saber qué es "hoy". Por defecto Argentina. |
 | Variable de entorno | `TIKTOK_IDC` | | Centros de datos a probar, por ejemplo `useast1a,alisg`. Normalmente no hace falta tocarlo. |
 | Variable de entorno | `HEADLESS` | | `false` para ver el navegador (solo en tu PC). |
 
@@ -279,10 +302,11 @@ Abre TikTok con tu sesión y muestra la lista numerada de tus chats, con el nomb
 
 <br/>
 
-- **`schedule` / `cron`:** cuándo se ejecuta (en UTC).
-- **`workflow_dispatch`:** añade el botón *Run workflow* para lanzarlo a mano.
+- **`schedule` / `cron`:** los 4 intentos diarios (en UTC).
+- **`workflow_dispatch`:** añade el botón *Run workflow* para lanzarlo a mano. Este siempre envía.
 - **`if: github.event.repository.private == true`:** solo se ejecuta en repositorios privados, para proteger tus datos.
-- **Pasos:** instala Node 20 y las dependencias, descarga Chromium, ejecuta `streak.js` con tus secrets y, si falla, sube las capturas como *artifact* durante 3 días.
+- **Paso "¿Ya se envió hoy?":** solo en las ejecuciones programadas. Usa `gh run list` (con el token automático de GitHub y el permiso `actions: read`) para mirar si alguna ejecución terminó bien **hoy** en tu `ZONA_HORARIA`. Si la hay, se saltan todos los demás pasos.
+- **Resto de pasos:** instala Node 20 y las dependencias, descarga Chromium, ejecuta `streak.js` con tus secrets y, si falla, sube las capturas como *artifact* durante 3 días.
 
 </details>
 
@@ -318,7 +342,8 @@ En macOS o Linux, cambia `$env:VAR = "..."` por `export VAR="..."`.
 | `No se cargó la lista de chats` | TikTok cambió su web. | Mira las capturas en *Artifacts* y abre un *issue*. |
 | `No pude confirmar el envío` | El mensaje no apareció en el chat. | Mira la captura. Puede que el chat no admita mensajes. |
 | El workflow aparece como **skipped** | El repositorio es público. | Crea tu copia como **privada** (Paso 1). |
-| No se ejecutó a la hora | GitHub retrasó o saltó la ejecución. | Activa la ejecución de respaldo. |
+| No se ejecutó a la hora | GitHub retrasó o saltó la ejecución. | Normal de vez en cuando: el siguiente intento del día lo cubre. Si ves que se acerca la medianoche sin envío, pulsa **Run workflow**. |
+| Un intento termina en segundos sin enviar | Hoy ya se envió en un intento anterior. | Es lo esperado. En el registro verás `Hoy (...) ya enviado: 1`. |
 
 > [!TIP]
 > Cuando una ejecución falla, entra en ella y descarga **capturas-error** (abajo, en *Artifacts*). Son pantallazos de lo que vio el bot.

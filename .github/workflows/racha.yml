@@ -2,13 +2,25 @@ name: 🔥 Racha TikTok
 
 on:
   schedule:
-    # Hora en UTC. 15:00 UTC = 12:00 en Argentina (UTC-3).
+    # Varios intentos al día (hora UTC). Solo el primero que funcione envía:
+    # los siguientes ven que ya se envió hoy y no hacen nada.
+    # Minutos "raros" a propósito: a la hora en punto GitHub se satura y a veces
+    # se salta las ejecuciones programadas.
     # Calculadora: https://crontab.guru
-    - cron: '0 15 * * *'
-    # Ejecución de respaldo (opcional). Si la primera falla o GitHub la salta,
-    # esta la cubre. Descomenta la línea de abajo para activarla:
-    # - cron: '0 23 * * *'
-  workflow_dispatch: {} # botón "Run workflow" para probar a mano
+    - cron: '17 15 * * *'  # 12:17 Argentina (UTC-3)
+    - cron: '43 18 * * *'  # 15:43 Argentina
+    - cron: '29 22 * * *'  # 19:29 Argentina
+    - cron: '11 1 * * *'   # 22:11 Argentina (último intento)
+  workflow_dispatch: {} # botón "Run workflow": siempre envía
+
+permissions:
+  actions: read
+  contents: read
+
+env:
+  # Tu zona horaria: define qué es "hoy" para no enviar dos veces el mismo día.
+  # Lista: https://en.wikipedia.org/wiki/List_of_tz_database_time_zones
+  ZONA_HORARIA: America/Argentina/Buenos_Aires
 
 jobs:
   enviar:
@@ -18,16 +30,36 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
+      - name: ¿Ya se envió hoy?
+        id: check
+        if: github.event_name == 'schedule'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          hoy=$(TZ=$ZONA_HORARIA date +%F)
+          enviados=0
+          for t in $(gh run list -R "$GITHUB_REPOSITORY" --workflow racha.yml --status success --limit 20 --json createdAt --jq '.[].createdAt'); do
+            dia=$(TZ=$ZONA_HORARIA date -d "$t" +%F)
+            [ "$dia" = "$hoy" ] && enviados=1
+          done
+          echo "Hoy ($hoy) ya enviado: $enviados"
+          echo "skip=$enviados" >> "$GITHUB_OUTPUT"
+
       - uses: actions/checkout@v4
+        if: steps.check.outputs.skip != '1'
 
       - uses: actions/setup-node@v4
+        if: steps.check.outputs.skip != '1'
         with:
           node-version: 20
 
-      - run: npm ci
-      - run: npx playwright install --with-deps chromium
+      - if: steps.check.outputs.skip != '1'
+        run: npm ci
+      - if: steps.check.outputs.skip != '1'
+        run: npx playwright install --with-deps chromium
 
       - name: Enviar mensajes
+        if: steps.check.outputs.skip != '1'
         env:
           TIKTOK_SESSIONID: ${{ secrets.TIKTOK_SESSIONID }}
           CHATS: ${{ secrets.CHATS }}
