@@ -14,6 +14,7 @@ Un bot que manda un mensaje todos los días a los chats que elijas, gratis y en 
 [Cómo funciona](#-cómo-funciona) •
 [Instalación paso a paso](#-instalación-paso-a-paso) •
 [Configuración](#%EF%B8%8F-configuración) •
+[Horario exacto](#-horario-exacto-con-cron-joborg-recomendado) •
 [El código explicado](#-el-código-explicado) •
 [Problemas](#-solución-de-problemas) •
 [FAQ](#-preguntas-frecuentes)
@@ -27,6 +28,7 @@ Un bot que manda un mensaje todos los días a los chats que elijas, gratis y en 
 > - Automatizar tu cuenta va contra las condiciones de uso de TikTok. Podrían cerrarte la sesión, pedirte verificación o restringir la cuenta. **Úsalo bajo tu propia responsabilidad.**
 > - Tu cookie `sessionid` da **acceso completo a tu cuenta**. No la compartas con nadie, no la pegues en el código ni en chats, y guárdala solo como *secret* de GitHub.
 > - Usa siempre un **repositorio privado**. Por seguridad, el bot no se ejecuta en repositorios públicos.
+> - **Nunca mandes muchos mensajes seguidos.** Si TikTok ve decenas de mensajes automáticos en poco tiempo, **cierra tu sesión en todos los dispositivos**. Por eso el bot envía como máximo **una vez al día**, aunque lo lancen muchas veces.
 
 ---
 
@@ -37,7 +39,9 @@ Un bot que manda un mensaje todos los días a los chats que elijas, gratis y en 
 | 🆓 **100% gratis** | Funciona con los minutos gratis de GitHub Actions. Gasta ~30 de los 2000 minutos al mes. |
 | ☁️ **Sin PC encendido** | Se ejecuta en servidores de GitHub. Tu ordenador puede estar apagado. |
 | 🎯 **Tú eliges los chats** | Solo manda mensajes a los chats que pongas en la lista. |
-| ⏰ **4 intentos al día** | Si GitHub se salta una ejecución, la siguiente la cubre. Solo envía **una vez por día**. |
+| ⏰ **4 intentos al día** | Si GitHub se salta una ejecución, la siguiente la cubre. |
+| 🛡 **Máximo 1 envío por día** | Aunque lo lancen 100 veces, solo manda un mensaje al día. Protege tu cuenta. |
+| ⏱ **Horario exacto (opcional)** | Con [cron-job.org](#-horario-exacto-con-cron-joborg-recomendado), a la hora que elijas, sin depender de GitHub. |
 | ✅ **Confirma el envío** | Comprueba que el mensaje aparece en el chat antes de darlo por enviado. |
 | 📸 **Capturas si falla** | Si algo sale mal, guarda pantallazos para ver qué pasó. |
 | 📧 **Te avisa** | GitHub te manda un email si alguna ejecución falla. |
@@ -237,6 +241,89 @@ Para pasar tu hora local a UTC, **resta** tu diferencia horaria. Por ejemplo, Ar
 
 ---
 
+## ⏱ Horario exacto con cron-job.org (recomendado)
+
+Los horarios de GitHub **no son fiables**. En repositorios nuevos a veces tardan días en empezar a funcionar, y en horas de carga se retrasan o se saltan. Para que el bot se ejecute **a la hora exacta**, puedes usar [cron-job.org](https://cron-job.org), un servicio gratuito que cada día le dice a GitHub "lanza el bot", igual que pulsar **Run workflow**.
+
+```mermaid
+flowchart LR
+    A["⏰ cron-job.org<br/>(12:05 cada día)"] -- "POST + token" --> B["🐙 GitHub API<br/>workflow_dispatch"]
+    B --> C["🔥 Racha TikTok"]
+    C --> D{"¿Ya se envió<br/>hoy?"}
+    D -- "Sí" --> E["⏭ No hace nada"]
+    D -- "No" --> F["✅ Envía"]
+```
+
+Los 4 horarios de GitHub se quedan como respaldo, y como el bot nunca envía más de una vez al día, no hay mensajes repetidos.
+
+### A · Crea un token de GitHub (solo para lanzar el bot)
+
+1. Entra en **[github.com/settings/personal-access-tokens/new](https://github.com/settings/personal-access-tokens/new)**.
+2. Rellena:
+   - **Token name:** `cron-racha`
+   - **Expiration:** la que prefieras. Más corta es más segura, pero tendrás que renovarlo.
+   - **Repository access:** **Only select repositories** → elige **tu** repositorio privado.
+3. En **Permissions**, pulsa **+ Add permissions**, busca **Actions** y márcalo.
+4. Al lado de **Actions**, cambia **Access: Read-only** por **Read and write**. *Metadata: Read-only* se añade solo y es obligatorio.
+5. Pulsa **Generate token** y copia el token (`github_pat_...`). GitHub **solo lo muestra una vez**.
+
+> [!CAUTION]
+> El token es una contraseña. **Pégalo solo en cron-job.org.** No lo pongas en el código, en un *issue* ni en ningún chat. Si se te escapa, ve a [tus tokens](https://github.com/settings/personal-access-tokens) → `cron-racha` → **Regenerate token**.
+
+<details>
+<summary>❓ No me aparece "Read and write"</summary>
+
+<br/>
+
+- Comprueba que en **Repository access** elegiste **Only select repositories**. Con *Public repositories* solo se permite lectura.
+- El permiso no aparece en una lista: hay que añadirlo con **+ Add permissions** y luego cambiar el desplegable **Access** de esa fila.
+
+</details>
+
+### B · Crea la tarea en cron-job.org
+
+Crea una cuenta gratis en [cron-job.org](https://cron-job.org) y pulsa **Create cronjob**.
+
+**Pestaña COMMON**
+
+| Campo | Valor |
+|---|---|
+| **Title** | `Racha TikTok` |
+| **URL** | `https://api.github.com/repos/TU_USUARIO/TU_REPO/actions/workflows/racha.yml/dispatches` |
+| **Execution schedule** | ⚠️ Marca **Every day at** y elige la hora, por ejemplo **12 : 05** |
+
+> [!WARNING]
+> **cron-job.org trae marcado por defecto "Every 15 minutes".** Si no lo cambias, lanzará el bot 96 veces al día. Antes de guardar, comprueba en **Next executions** (a la derecha) que sale **una sola ejecución por día**.
+
+**Pestaña ADVANCED**
+
+| Campo | Valor |
+|---|---|
+| **Headers** | `Authorization` → `Bearer github_pat_...` (con un **espacio** después de `Bearer`) |
+| | `Accept` → `application/vnd.github+json` |
+| | `X-GitHub-Api-Version` → `2022-11-28` |
+| | `Content-Type` → `application/json` (botón *Add content-type header now*) |
+| **Time zone** | La tuya, por ejemplo `America/Argentina/Buenos_Aires` |
+| **Request method** | **`POST`** |
+| **Request body** | `{"ref":"main"}` |
+
+### C · Pruébalo
+
+1. Pulsa **TEST RUN**. Tiene que responder **`204 No Content`**.
+2. En la pestaña **Actions** de tu repositorio aparecerá una ejecución nueva (como *Manually run*).
+3. Pulsa **SAVE** / **CREATE**.
+
+| Respuesta | Qué significa |
+|---|---|
+| `204` | ✅ Todo bien. |
+| `401` | El token está mal copiado o falta `Bearer ` con espacio. |
+| `403` | El token no tiene **Actions: Read and write**. |
+| `404` | La URL está mal (usuario, repositorio o nombre del workflow) o el token no tiene acceso a ese repositorio. |
+| `422` | Falta el body `{"ref":"main"}` o la rama no se llama `main`. |
+| *"malformed job"* | Revisa la pestaña COMMON: título, URL sin espacios y horario. Prueba guardar primero y luego *Test run*. |
+
+---
+
 ## 📂 El código explicado
 
 ```text
@@ -345,6 +432,9 @@ En macOS o Linux, cambia `$env:VAR = "..."` por `export VAR="..."`.
 | El workflow aparece como **skipped** | El repositorio es público. | Crea tu copia como **privada** (Paso 1). |
 | No se ejecutó a la hora | GitHub retrasó o saltó la ejecución. | Normal de vez en cuando: el siguiente intento del día lo cubre. Si ves que se acerca la medianoche sin envío, pulsa **Run workflow**. |
 | Un intento termina en segundos sin enviar | Hoy ya se envió en un intento anterior. | Es lo esperado. En el registro verás `Hoy (...) ya enviado: 1`. |
+| Decenas de ejecuciones seguidas en *Actions* | El servicio externo (cron-job.org) quedó en **"Every 15 minutes"**. | Desactiva la tarea, cambia a **Every day at** y comprueba *Next executions*. El bot igualmente envía solo 1 vez al día. |
+| TikTok cerró la sesión en **todos** los dispositivos | TikTok detectó actividad automática: muchos mensajes seguidos o accesos raros. | Vuelve a entrar en el móvil, cambia la contraseña y **deja el bot parado unos días**. Después pon un `sessionid` nuevo en el secret. |
+| GitHub nunca lanza los horarios | Los horarios de GitHub no son fiables, sobre todo en repositorios nuevos. | Usa [cron-job.org](#-horario-exacto-con-cron-joborg-recomendado). |
 
 > [!TIP]
 > Cuando una ejecución falla, entra en ella y descarga **capturas-error** (abajo, en *Artifacts*). Son pantallazos de lo que vio el bot.
@@ -404,6 +494,17 @@ Sí, si el grupo aparece en tu lista de mensajes. Usa el nombre que muestra **�
 <br/>
 
 Puede pasar. Va contra las normas de TikTok. Con un mensaje al día el riesgo es bajo, pero no es cero.
+
+Lo que seguro que **sí** provoca problemas es mandar muchos mensajes seguidos. En las pruebas, unos 8 mensajes en 2 horas bastaron para que TikTok **cerrara la sesión en todos los dispositivos**. Por eso el bot ahora envía como máximo una vez al día.
+
+</details>
+
+<details>
+<summary><b>¿Y si quiero enviar dos veces el mismo día?</b></summary>
+
+<br/>
+
+Ve a **Actions → 🔥 Racha TikTok → Run workflow** y marca la casilla **forzar**. Úsala solo de forma puntual.
 
 </details>
 
