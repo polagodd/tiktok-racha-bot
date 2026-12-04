@@ -217,7 +217,7 @@ Para pasar tu hora local a UTC, **resta** tu diferencia horaria. Por ejemplo, Ar
 > [!TIP]
 > - Usa minutos "raros" (17, 43, 29…), no `0`: a la hora en punto GitHub está más saturado.
 > - Deja el último intento **al menos 1–2 horas antes de la medianoche**, porque GitHub puede retrasarlo.
-> - El botón **Run workflow** siempre envía, aunque ya se haya enviado hoy.
+> - **Nunca se envía más de una vez al día**, ni siquiera con el botón **Run workflow**. Solo si marcas la casilla **forzar** al lanzarlo a mano. Úsala con cuidado: muchos mensajes seguidos hacen que TikTok cierre tu sesión en todos los dispositivos.
 
 ### Variables disponibles
 
@@ -303,9 +303,10 @@ Abre TikTok con tu sesión y muestra la lista numerada de tus chats, con el nomb
 <br/>
 
 - **`schedule` / `cron`:** los 4 intentos diarios (en UTC).
-- **`workflow_dispatch`:** añade el botón *Run workflow* para lanzarlo a mano. Este siempre envía.
+- **`workflow_dispatch`:** añade el botón *Run workflow* para lanzarlo a mano, con una casilla opcional **forzar** para enviar aunque ya se haya enviado hoy.
+- **`concurrency`:** nunca hay dos ejecuciones a la vez; si llega otra, espera a que termine la primera y luego ve que ya se envió.
 - **`if: github.event.repository.private == true`:** solo se ejecuta en repositorios privados, para proteger tus datos.
-- **Paso "¿Ya se envió hoy?":** solo en las ejecuciones programadas. Usa `gh run list` (con el token automático de GitHub y el permiso `actions: read`) para mirar si alguna ejecución terminó bien **hoy** en tu `ZONA_HORARIA`. Si la hay, se saltan todos los demás pasos.
+- **Paso "¿Ya se envió hoy?":** en todas las ejecuciones, salvo que marques **forzar**. Usa `gh run list` (con el token automático de GitHub y el permiso `actions: read`) para mirar si alguna ejecución terminó bien **hoy** en tu `ZONA_HORARIA`. Si la hay, se saltan todos los demás pasos.
 - **Resto de pasos:** instala Node 20 y las dependencias, descarga Chromium, ejecuta `streak.js` con tus secrets y, si falla, sube las capturas como *artifact* durante 3 días.
 
 </details>
